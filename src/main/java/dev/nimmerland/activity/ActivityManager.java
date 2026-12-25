@@ -8,7 +8,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.players.UserWhiteList;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
@@ -32,6 +31,8 @@ public class ActivityManager {
     private Config config = new Config();
     private final Map<String,Long> activity = new HashMap<>();
     private Path dataPath;
+    /** Stored instead of a time once a player was cleaned up, so that they start fresh if they are whitelisted again. */
+    private static final long REMOVED=-1L;
     private boolean ready;
     private long nextCheck;
     static class Config {
@@ -91,11 +92,12 @@ public class ActivityManager {
         if(ready && p instanceof net.minecraft.server.level.ServerPlayer) { activity.put(p.getUUID().toString(),System.currentTimeMillis()); save(); }
     }
     private List<GameProfile> profiles(MinecraftServer s) {
+        // The whitelist already knows every UUID. Asking the profile cache by name instead would look up
+        // forgotten names at Mojang and freeze the server meanwhile, and it would miss renamed players.
         List<GameProfile> result=new ArrayList<>();
-        UserWhiteList wl=s.getPlayerList().getWhiteList();
-        for(String name:wl.getUserList()) {
-            var profile=s.getProfileCache().get(name);
-            if(profile.isPresent() && wl.isWhiteListed(profile.get())) result.add(profile.get());
+        for(var entry:s.getPlayerList().getWhiteList().getEntries()) {
+            GameProfile profile=entry.getUser();
+            if(profile!=null) result.add(profile);
         }
         return result;
     }
@@ -103,7 +105,8 @@ public class ActivityManager {
         long now=System.currentTimeMillis();
         for(GameProfile p:profiles(s)) {
             String id=p.getId().toString();
-            if(!activity.containsKey(id)) {
+            if(activity.getOrDefault(id,0L)==REMOVED) activity.put(id,now);
+            else if(!activity.containsKey(id)) {
                 Path file=s.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(id+".dat");
                 long time=now;
                 try { if(Files.exists(file)) time=Files.getLastModifiedTime(file).toMillis(); } catch(Exception ex) { LOG.warn("Cannot read player timestamp {}",id); }
@@ -137,10 +140,12 @@ public class ActivityManager {
         for(GameProfile p:list) {
             if(!eligible(s,p,config.inactivityDays)) continue;
             s.getPlayerList().getWhiteList().remove(p);
+            activity.put(p.getId().toString(),REMOVED);
             LOG.info("Activity cleanup removed {} ({}) from whitelist",p.getName(),p.getId());
             count++;
         }
         s.getPlayerList().getWhiteList().save();
+        save();
         return count;
     }
     private void tick(ServerTickEvent.Post e) {

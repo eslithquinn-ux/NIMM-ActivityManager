@@ -6,7 +6,7 @@
 
 Finds players who have been away for a long time and takes them off the whitelist when you say so.
 
-`1.0.0-alpha` · `Minecraft 1.21.1` · `NeoForge 21.1` · `Server only`
+`1.0.1-alpha` · `Minecraft 1.21.1` · `NeoForge 21.1` · `Server only`
 
 ## How to use it
 
@@ -16,7 +16,7 @@ Finds players who have been away for a long time and takes them off the whitelis
 4. Protect players who should stay with `/activity exempt add <player>`.
 5. Run `/activity cleanup` for a last look, then `/activity cleanup confirm` to remove them.
 
-Only the whitelist changes. Player saves stay, and the old whitelist is copied to `<world>/data/activity-backups/` first.
+Only the whitelist changes. Player saves stay, and the old whitelist is copied to `<world>/data/activity-backups/` first. A player you whitelist again later starts fresh.
 
 ## Commands
 
