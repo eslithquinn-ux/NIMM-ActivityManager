@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/main/resources/nimmerland_activity_icon.png" alt="Nimmerland Activity Manager icon" width="128">
+</p>
+
 # Nimmerland Activity Manager
 
 Finds players who have been away for a long time and takes them off the whitelist when you say so.

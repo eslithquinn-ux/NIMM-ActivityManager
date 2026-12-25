@@ -2,6 +2,7 @@ modLoader="javafml"
 loaderVersion="[4,)"
 license="MIT"
 [[mods]]
+logoFile="nimmerland_activity_icon.png"
 modId="nimmerland_activity"
 version="1.0.0-alpha"
 displayName="Nimmerland Activity Manager"
